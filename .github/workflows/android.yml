@@ -22,7 +22,15 @@ jobs:
         run: |
           rm -rf yabause/src/android/oboe yabause/src/retroachievements/rcheevos
           git clone --depth 1 https://github.com/google/oboe yabause/src/android/oboe
-          git clone --depth 1 https://github.com/RetroAchievements/rcheevos.git yabause/src/retroachievements/rcheevos
+          # rcheevos: use the newest tag whose layout matches yabause/src/retroachievements/CMakeLists.txt
+          git clone https://github.com/RetroAchievements/rcheevos.git yabause/src/retroachievements/rcheevos
+          cd yabause/src/retroachievements
+          missing_for() { grep -o '\${RCHEEVOS_SRC_DIR}/[A-Za-z0-9_/]*\.c' CMakeLists.txt | sed 's|\${RCHEEVOS_SRC_DIR}/||' | while read f; do [ -f "rcheevos/src/$f" ] || echo "$f"; done; }
+          for ref in $(git -C rcheevos tag --sort=-v:refname | head -40) master; do
+            git -C rcheevos checkout -q "$ref" 2>/dev/null || continue
+            if [ -z "$(missing_for)" ]; then echo "rcheevos ref OK: $ref"; found=1; break; fi
+          done
+          [ -n "$found" ] || { echo "No matching rcheevos ref"; git -C rcheevos checkout -q master; ls rcheevos rcheevos/src; exit 1; }
 
       - uses: actions/setup-java@v4
         with:
