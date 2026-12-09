@@ -25,6 +25,11 @@ m2 = re.search(r"/\*\s*(externalNativeBuild \{\s*cmake \{\s*path '../../../CMake
 assert m2, "top-level native block not found"
 s = s.replace(m2.group(0), m2.group(1))
 
+# 2b) debug signing: take the passwords from the environment when a persistent key is supplied
+m3 = re.search(r"(debug \{\s*storeFile file\(\"../debug-yabara.keystore\"\)\s*)storePassword \"android\"(\s*keyAlias \"androiddebugkey\"\s*)keyPassword \"android\"", s)
+assert m3, "debug signingConfig not found"
+s = s.replace(m3.group(0), m3.group(1) + "storePassword System.getenv('YABA_KS_PASS') ?: 'android'" + m3.group(2) + "keyPassword System.getenv('YABA_KS_PASS') ?: 'android'")
+
 # 3) pin NDK
 s = s.replace("buildToolsVersion '36.0.0'", "buildToolsVersion '36.0.0'\n    ndkVersion '%s'" % ndk, 1)
 open(p, "w", encoding="utf-8").write(s)

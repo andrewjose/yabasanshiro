@@ -50,11 +50,21 @@ jobs:
       - name: Enable native build for ${{ matrix.abi }}
         run: python3 ci/enable_native.py "${{ matrix.abi }}" "$NDK_VERSION"
 
-      - name: Create debug keystore
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          keytool -genkeypair -v -keystore yabause/src/android/debug-yabara.keystore \
-            -storepass android -keypass android -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          ks=yabause/src/android/debug-yabara.keystore
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            echo "YABA_KS_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "Using persistent signing key from repo secrets"
+          else
+            echo "::warning::No KEYSTORE_B64/KEYSTORE_PASS secrets - using a throwaway key (APK will not update over earlier builds)"
+            keytool -genkeypair -keystore "$ks" -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
 
