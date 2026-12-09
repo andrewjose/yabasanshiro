@@ -13,6 +13,9 @@ s = open(p, encoding="utf-8").read()
 m = re.search(r"/\*\s*(externalNativeBuild \{.*?abiFilters 'armeabi-v7a'\s*\}\s*)\*/", s, re.S)
 assert m, "defaultConfig native block not found"
 blk = m.group(1).replace("armeabi-v7a", abi)
+# The stock SH2 dynarec is not available for Android; this project uses the devMiyax dynarec.
+# Without this, CMake defines SH2_DYNAREC=0 on aarch64 and `#if defined(SH2_DYNAREC)` still fires.
+blk = blk.replace('"-DYAB_WANT_DYNAREC_DEVMIYAX=TRUE"', '"-DYAB_WANT_DYNAREC_DEVMIYAX=TRUE","-DSH2_DYNAREC=OFF"')
 if abi == "arm64-v8a":
     blk = blk.replace('"-DANDROID_NATIVE_API_LEVEL=19"', '"-DANDROID_NATIVE_API_LEVEL=24"')
 s = s.replace(m.group(0), blk)
