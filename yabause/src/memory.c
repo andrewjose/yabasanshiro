@@ -1291,10 +1291,6 @@ u32 FASTCALL MappedMemoryReadLong(u32 addr, u32 * cycle)
 }
 
 //////////////////////////////////////////////////////////////////////////////
-#if CACHE_ENABLE
-void FASTCALL MappedMemoryWriteByte(u32 addr, u8 val, u32 * cycle){
-	cache_memory_write_b(&CurrentSH2->onchip.cache,addr,val,cycle);
-}
 // Temporary write-watch for the timing-model investigation
 // (YABA_DMAC_DEBUG=1): reports writers of the Bio Hazard boot-wait flag
 // long at 0x060FFCBC (the game polls bit2 of byte 0x060FFCBD).
@@ -1315,6 +1311,11 @@ static void ww_check(u32 addr, u32 val, int size)
            addr, val, CurrentSH2 != NULL ? SH2Core->GetPC(CurrentSH2) : 0);
     fflush(stdout);
   }
+}
+
+#if CACHE_ENABLE
+void FASTCALL MappedMemoryWriteByte(u32 addr, u8 val, u32 * cycle){
+	cache_memory_write_b(&CurrentSH2->onchip.cache,addr,val,cycle);
 }
 
 void FASTCALL MappedMemoryWriteByteNocache(u32 addr, u8 val, u32 * cycle)
